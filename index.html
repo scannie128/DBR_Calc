@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>DBR Analysis Tool</title>
     <style>
-        :root { --gold: #f39c12; --bg: #0d1117; --card: #161b22; --text: #c9d1d9; --blue: #58a6ff; --purple: #8957e5; --red: #ff7b72; --green: #3fb950; --cyan: #00f2ff; }
+        :root { --gold: #f39c12; --bg: #0d1117; --card: #161b22; --text: #c9d1d9; --blue: #58a6ff; --purple: #8957e5; --red: #ff7b72; --green: #3fb950; --cyan: #00f2ff; --light-red: #ff9a8d; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Courier New", monospace; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 15px; margin: 0; }
         
@@ -33,13 +33,13 @@
         
         #blueprint { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #001a33; color: white; padding: 25px; border: 8px double white; z-index: 999; overflow-y: auto; }
         .bp-grid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 20px 20px; pointer-events: none; }
-        .bp-card { border: 1px solid rgba(255,255,255,0.2); padding: 12px; margin-top: 15px; font-size: 0.8rem; background: rgba(0,0,0,0.4); }
-        .stat-label { display: flex; justify-content: space-between; margin-bottom: 2px; }
-        .stat-bar { height: 12px; background: #222; margin-bottom: 12px; border-radius: 6px; overflow: visible; border: 1px solid #444; position: relative; }
+        .bp-card { border: 1px solid rgba(255,255,255,0.2); padding: 12px; margin-top: 25px; font-size: 0.8rem; background: rgba(0,0,0,0.4); }
+        .stat-label { display: flex; justify-content: space-between; margin-bottom: 2px; position: relative; }
+        .stat-bar { height: 12px; background: #222; margin-top: 20px; margin-bottom: 10px; border-radius: 6px; overflow: visible; border: 1px solid #444; position: relative; width: 100%; }
         .stat-fill { height: 100%; background: var(--blue); border-radius: 6px; position: relative; transition: width 1s ease-out; }
-        .baseline-marker { position: absolute; top: -4px; height: 20px; width: 2px; background: white; z-index: 10; box-shadow: 0 0 5px #fff; }
-        .marker-label { position: absolute; top: -14px; font-size: 8px; color: white; transform: translateX(-50%); white-space: nowrap; }
-        .percent-tag { position: absolute; right: 0; bottom: -14px; font-size: 10px; color: var(--cyan); font-weight: bold; }
+        .baseline-marker { position: absolute; top: -6px; height: 22px; width: 2px; background: white; z-index: 10; box-shadow: 0 0 5px #fff; }
+        .marker-label { position: absolute; top: -14px; font-size: 8px; color: white; transform: translateX(-50%); white-space: nowrap; font-weight: bold; }
+        .percent-tag { position: absolute; right: 0; top: -16px; font-size: 10px; color: var(--cyan); font-weight: bold; white-space: nowrap; }
         .layman-box { background: rgba(63, 185, 80, 0.1); border: 1px solid var(--green); padding: 8px; border-radius: 4px; margin-top: 8px; }
         .layman-header { font-size: 0.65rem; color: var(--green); text-transform: uppercase; font-weight: 900; margin-bottom: 4px; display: block; }
         .layman-content { font-size: 0.75rem; color: #fff; line-height: 1.3; }
@@ -49,7 +49,7 @@
 
 <div class="card">
     <h2>DBR Analysis Tool</h2>
-    <p class="subtitle">How does your package measure up? (v1.2)</p>
+    <p class="subtitle">How does your package measure up? (v1.3)</p>
     
     <div class="input-group"><label>Shaft Length</label><div class="flex-row"><input type="number" id="sLengthVal" value="0.95" step="0.01"><select id="sLUnit"></select></div></div>
     <div class="input-group"><label>Shaft Diameter</label><div class="flex-row"><input type="number" id="sWidthVal" value="0.28" step="0.01"><select id="sWUnit"></select></div></div>
@@ -94,7 +94,6 @@ const titleLibrary = {
 
 window.onload = function() {
     const idMap = { 'sLUnit': 'sLengthVal', 'sWUnit': 'sWidthVal', 'bLUnit': 'bLengthVal', 'bWUnit': 'bWidthVal' };
-
     Object.keys(idMap).forEach(id => {
         let sel = document.getElementById(id);
         for (let u in units) {
@@ -103,13 +102,11 @@ window.onload = function() {
             if(u === "iPhone 7s") opt.selected = true;
             sel.appendChild(opt);
         }
-        
         sel.addEventListener('change', function() {
             const inputId = idMap[id];
             const inputEl = document.getElementById(inputId);
             const oldFactor = unitStates[id];
             const newFactor = parseFloat(this.value);
-            
             if (inputEl && inputEl.value) {
                 const converted = (parseFloat(inputEl.value) * oldFactor) / newFactor;
                 inputEl.value = converted.toFixed(2);
@@ -127,15 +124,16 @@ function getStats() {
     const bL = parseFloat(document.getElementById('bLengthVal').value) * parseFloat(document.getElementById('bLUnit').value);
     const bW = parseFloat(document.getElementById('bWidthVal').value) * parseFloat(document.getElementById('bWUnit').value);
     const curve = parseFloat(document.getElementById('curveVal').value);
-    
     const vS = Math.PI * Math.pow(sW/2, 2) * sL;
     const vB = 2 * ((4/3) * Math.PI * Math.pow(bW/2, 2) * (bL/2));
     const ratio = vB > 0 ? vS / vB : 0;
     const accuracy = (1 - (Math.abs(1.618 - ratio) / 1.618)) * 100;
     const cd = (0.3 + (Math.abs(curve) / 120) + (sW / (sL || 1) * 0.5)).toFixed(3);
     const gForce = ( (sW / (sL || 1)) * (Math.max(10, accuracy) / 10) ).toFixed(2);
-
-    return { sL, sW, bL, bW, vS, vB, ratio, accuracy, gForce, cd, curve, pL: (sL/13.12)*100, pW: (sW/3.8)*100, pB: (vB/40)*100 };
+    const targetBVolCombined = vS / 1.618;
+    const optW = Math.pow(targetBVolCombined / ( (4/3) * Math.PI * 0.25 * 1.3 ), 1/3);
+    const optL = optW * 1.3;
+    return { sL, sW, bL, bW, vS, vB, ratio, accuracy, gForce, cd, curve, optL, optW, pL: (sL/13.12)*100, pW: (sW/3.8)*100, pB: (vB/40)*100 };
 }
 
 function updateSessionName(s) {
@@ -145,7 +143,6 @@ function updateSessionName(s) {
     else if (s.sL > 16.5) cat = "LONG_THIN";
     else if (s.sW > 4.2) cat = "SHORT_THICK";
     else if (s.sL < 11) cat = "MICRO";
-    
     const group = titleLibrary[cat];
     currentSessionName = group[Math.floor(Math.random() * group.length)];
 }
@@ -154,8 +151,7 @@ function generateSVG(s, deckId) {
     const canvasH = 380;
     const scale = Math.min(140 / s.sL, 35 / s.bW);
     const dSL = s.sL * scale, dSW = s.sW * scale, dBL = s.bL * scale, dBW = s.bW * scale;
-    const color = deckId === 'bpVizDeck' ? 'white' : '#f39c12';
-    
+    const dOptL = s.optL * scale, dOptW = s.optW * scale;
     const baseY = canvasH - 80; 
     const angleRad = (s.curve - 90) * (Math.PI / 180);
     const endX = 125 + dSL * Math.cos(angleRad);
@@ -164,16 +160,20 @@ function generateSVG(s, deckId) {
     document.getElementById(deckId).innerHTML = `
         <svg width="250" height="380" viewBox="0 0 250 380">
             <defs>
-                <clipPath id="shaftClip">
-                    <rect x="0" y="0" width="250" height="${baseY}" />
-                </clipPath>
+                <clipPath id="shaftClip"><rect x="0" y="0" width="250" height="${baseY}" /></clipPath>
             </defs>
-            <text x="125" y="60" text-anchor="middle" fill="${color}" font-family="monospace" font-weight="900" font-size="14">${currentSessionName.toUpperCase()}</text>
+            
             <path d="M 125 ${baseY} Q 125 ${baseY - dSL/2} ${endX} ${endY}" 
-                  fill="none" stroke="${color}" stroke-width="${dSW}" 
+                  fill="none" stroke="var(--light-red)" stroke-width="${dSW}" 
                   stroke-linecap="round" clip-path="url(#shaftClip)" />
-            <ellipse cx="${125 - dBW/2}" cy="${baseY - dBL/2}" rx="${dBW/2}" ry="${dBL/2}" fill="none" stroke="#58a6ff" stroke-width="2" />
-            <ellipse cx="${125 + dBW/2}" cy="${baseY - dBL/2}" rx="${dBW/2}" ry="${dBL/2}" fill="none" stroke="#58a6ff" stroke-width="2" />
+
+            <ellipse cx="${125 - dBW/2}" cy="${baseY - dBL/2}" rx="${dBW/2}" ry="${dBL/2}" fill="none" stroke="var(--blue)" stroke-width="2" />
+            <ellipse cx="${125 + dBW/2}" cy="${baseY - dBL/2}" rx="${dBW/2}" ry="${dBL/2}" fill="none" stroke="var(--blue)" stroke-width="2" />
+
+            <ellipse cx="${125 - dOptW/2}" cy="${baseY - dOptL/2}" rx="${dOptW/2}" ry="${dOptL/2}" fill="none" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4" />
+            <ellipse cx="${125 + dOptW/2}" cy="${baseY - dOptL/2}" rx="${dOptW/2}" ry="${dOptL/2}" fill="none" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4" />
+
+            <text x="125" y="60" text-anchor="middle" fill="${deckId === 'bpVizDeck' ? 'white' : 'var(--gold)'}" font-family="monospace" font-weight="900" font-size="14">${currentSessionName.toUpperCase()}</text>
         </svg>`;
 }
 
@@ -189,11 +189,8 @@ function optimizeBalls() {
     const s = getStats();
     const bLUnit = parseFloat(document.getElementById('bLUnit').value);
     const bWUnit = parseFloat(document.getElementById('bWUnit').value);
-    const targetBVolCombined = s.vS / 1.618;
-    const w = Math.pow(targetBVolCombined / ( (4/3) * Math.PI * 0.25 * 1.3 ), 1/3);
-    const l = w * 1.3;
-    document.getElementById('bLengthVal').value = (l / bLUnit).toFixed(2);
-    document.getElementById('bWidthVal').value = (w / bWUnit).toFixed(2);
+    document.getElementById('bLengthVal').value = (s.optL / bLUnit).toFixed(2);
+    document.getElementById('bWidthVal').value = (s.optW / bWUnit).toFixed(2);
     calculate();
 }
 
@@ -203,18 +200,21 @@ function showBlueprint() {
     document.getElementById('bpTitle').innerText = `SCHEMATIC: ${currentSessionName.toUpperCase()}`;
     generateSVG(s, 'bpVizDeck');
     
+    // REPRESENTATIVE LOGIC: Marker is at 66.6%. Fill is score * 0.666.
+    // Result: 100% score hits the AVG marker exactly.
     const getBar = (pct, color, markerPos, markerLabel) => {
-        return `<div class="stat-bar"><div class="baseline-marker" style="left:${markerPos}%"><span class="marker-label">${markerLabel}</span></div><div class="stat-fill" style="width:${Math.min(pct, 150) / 1.5}%; background:${color}"><span class="percent-tag">${pct.toFixed(1)}%</span></div></div>`;
+        const representativeFill = pct * (markerPos / 100);
+        return `<div class="stat-bar"><div class="baseline-marker" style="left:${markerPos}%"><span class="marker-label">${markerLabel}</span></div><div class="stat-fill" style="width:${Math.min(representativeFill, 100)}%; background:${color}"></div><span class="percent-tag">${pct.toFixed(1)}%</span></div>`;
     };
 
     let aeroLayman = s.cd < 0.35 ? "Hypersonic profile. Minimal air resistance." : s.cd < 0.55 ? "Standard aerodynamic efficiency." : "High drag; expect significant wind resistance.";
-    let tortaLayman = s.gForce > 5.0 ? "Concrete Pillar. Structural integrity is impenetrable." : s.gForce > 3.0 ? "Solid daily driver; rated for heavy-duty use." : "Fragile instrument; handle with care.";
+    let tortaLayman = s.gForce > 5.0 ? "Concrete Pillar. Structural integrity is impenetrable." : s.gForce > 2.5 ? "Solid daily driver; rated for heavy-duty use." : "Fragile instrument; handle with care.";
 
     document.getElementById('bpContent').innerHTML = `
         <div class="bp-card">
             <strong>GEOMETRIC ACCURACY (PHI SYNC):</strong>
             <div class="stat-label"><span>Ratio: ${s.ratio.toFixed(3)}</span><span>Target: 1.618</span></div>
-            ${getBar(s.accuracy, 'var(--gold)', 66.6, 'PHI (1.618)')}
+            ${getBar(s.accuracy, 'var(--gold)', 66.6, 'PHI')}
         </div>
         <div class="bp-card">
             <strong>AERODYNAMIC COEFFICIENT:</strong>
@@ -225,14 +225,13 @@ function showBlueprint() {
             <strong>TORTA TOLERANCE (G-LOAD):</strong>
             <div class="stat-label"><span>Peak Load: ${s.gForce} G</span></div>
             <div class="layman-box"><span class="layman-header">Layman's Terms</span><span class="layman-content">${tortaLayman}</span></div>
-        </div>
-    `;
+        </div>`;
+        
     document.getElementById('radarContent').innerHTML = `
-        <strong>GLOBAL PERFORMANCE (100% = AVG):</strong>
+        <div style="margin-bottom:10px"><strong>GLOBAL PERFORMANCE (100% = AVG):</strong></div>
         <div class="stat-label"><span>Shaft Length</span></div> ${getBar(s.pL, 'var(--blue)', 66.6, 'AVG')}
         <div class="stat-label"><span>Shaft Diameter</span></div> ${getBar(s.pW, 'var(--cyan)', 66.6, 'AVG')}
-        <div class="stat-label"><span>Ball Volume</span></div> ${getBar(s.pB, 'var(--purple)', 66.6, 'AVG')}
-    `;
+        <div class="stat-label"><span>Ball Volume</span></div> ${getBar(s.pB, 'var(--purple)', 66.6, 'AVG')}`;
 }
 </script>
 </body>
