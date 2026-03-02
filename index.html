@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>DBR Analysis: Prime Tool</title>
+    <style>
+        :root { --gold: #f39c12; --bg: #0d1117; --card: #161b22; --text: #c9d1d9; --blue: #58a6ff; --purple: #8957e5; --red: #ff7b72; --green: #3fb950; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Courier New", monospace; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 15px; margin: 0; }
+        
+        .card { background: var(--card); padding: 1.5rem; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 100%; max-width: 480px; border: 1px solid #30363d; }
+        h2 { text-align: center; color: var(--gold); margin: 0; text-transform: uppercase; font-size: 1.6rem; letter-spacing: 4px; font-weight: 900; }
+        .subtitle { text-align: center; font-size: 0.9rem; color: #8b949e; margin-bottom: 20px; font-style: italic; font-family: serif; }
+        
+        .input-group { margin-bottom: 12px; border-left: 3px solid var(--purple); padding-left: 12px; }
+        label { display: block; margin-bottom: 4px; font-size: 0.75rem; font-weight: bold; color: #8b949e; }
+        
+        .flex-row { display: flex; gap: 8px; }
+        input[type="number"] { width: 35%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 16px; } 
+        select { width: 65%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 14px; -webkit-appearance: none; }
+        
+        button { width: 100%; padding: 16px; background: var(--gold); color: black; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 0.9rem; text-transform: uppercase; }
+        button.alt { background: transparent; border: 1px solid var(--blue); color: var(--blue); }
+        
+        .visualizer { background: #000; margin-top: 20px; border-radius: 10px; border: 1px solid #30363d; height: 380px; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        #radar-box { position: absolute; top: 10px; right: 10px; font-size: 0.65rem; color: var(--blue); text-align: right; background: rgba(0,0,0,0.85); padding: 8px; border: 1px solid #333; z-index: 10; font-family: monospace; border-radius: 4px; }
+        #telemetry { position: absolute; bottom: 10px; left: 10px; font-size: 0.65rem; color: var(--text); background: rgba(0,0,0,0.85); padding: 8px; border: 1px solid #444; z-index: 10; font-family: monospace; border-radius: 4px; pointer-events: none; }
+        #drawing-deck { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+
+        #blueprint { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #001a33; color: white; padding: 25px; border: 8px double white; z-index: 999; overflow-y: auto; }
+        .bp-grid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 20px 20px; pointer-events: none; }
+        .bp-card { border: 1px solid rgba(255,255,255,0.2); padding: 12px; margin-top: 15px; font-size: 0.8rem; background: rgba(0,0,0,0.4); position: relative; }
+        .stat-label { display: flex; justify-content: space-between; margin-bottom: 2px; }
+        .stat-bar { height: 6px; background: #222; margin-bottom: 10px; border-radius: 3px; overflow: hidden; border: 1px solid #444; }
+        .stat-fill { height: 100%; background: var(--blue); transition: width 1s ease-out; }
+        .layman-desc { color: var(--green); font-size: 0.75rem; margin-top: 6px; display: block; border-top: 1px dashed #555; padding-top: 4px; font-weight: bold; }
+        .close-btn { width: 100%; margin-top: 20px; padding: 15px; background: var(--red); color: white; border: none; font-weight: bold; border-radius: 5px; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>DBR ANALYSIS</h2>
+    <p class="subtitle">How prime is your tool?</p>
+    
+    <div class="input-group"><label>Shaft Length</label><div class="flex-row"><input type="number" id="sLengthVal" value="0.95" step="0.01"><select id="sLUnit"></select></div></div>
+    <div class="input-group"><label>Shaft Diameter</label><div class="flex-row"><input type="number" id="sWidthVal" value="0.28" step="0.01"><select id="sWUnit"></select></div></div>
+    <div class="input-group"><label>Ball Axis (V)</label><div class="flex-row"><input type="number" id="bLengthVal" value="0.33" step="0.01"><select id="bLUnit"></select></div></div>
+    <div class="input-group"><label>Ball Axis (H)</label><div class="flex-row"><input type="number" id="bWidthVal" value="0.24" step="0.01"><select id="bWUnit"></select></div></div>
+
+    <button onclick="calculate()">RUN DIAGNOSTIC</button>
+    <button class="alt" onclick="showBlueprint()">EXPORT SCHEMATIC</button>
+
+    <div class="visualizer">
+        <div id="radar-box">OFFLINE</div>
+        <div id="telemetry">INIT_SYSTEM...</div>
+        <div id="drawing-deck">
+            <p style="color:#444">Awaiting Signal...</p>
+        </div>
+    </div>
+</div>
+
+<div id="blueprint">
+    <div class="bp-grid"></div>
+    <h3 style="border-bottom: 2px solid white; margin-bottom: 10px; letter-spacing: 2px;">PHI-OPTIMIZED SCHEMATIC</h3>
+    <div id="bpVizDeck" style="text-align:center;"></div>
+    <div id="bpContent"></div>
+    <div id="radarContent" class="bp-card"></div>
+    <button class="close-btn" onclick="document.getElementById('blueprint').style.display='none'">CLOSE ANALYSIS</button>
+</div>
+
+<script>
+const units = { "iPhone 7s": 13.83, "Inches": 2.54, "Cm": 1, "Roku": 14.0, "Michelob": 15.5 };
+
+const titleLibrary = {
+    "PERFECT_PHI": ["The Golden God", "Fibonacci's Dream", "The Divine Proportion", "Da Vinci's Masterpiece", "The Gilded Ratio", "Geometric Perfection", "The Architect's Choice", "The Sacred Geometry", "The Math-Proof Marvel", "The Euclid Pillar"],
+    "GOLIATH": ["The Absolute Unit", "Titan of Industry", "The Bridge Pillar", "The Anaconda", "The Heavyweight Champion", "The Seismic Event", "The Structural Marvel", "The Dreadnought", "The Megalith", "The Grand Canyon"],
+    "LONG_THIN": ["The Reachable Star", "The Tower of Pisa", "The Long-Tall Sally", "The Needle Point", "The String Theory", "The Skyline", "The Elegant Extension", "The Javelin", "The Spire", "The Lightning Rod"],
+    "SHORT_THICK": ["The Tuna Can", "The Fire Hydrant", "The Stubby Powerhouse", "The Chode-Mando", "The Button", "The Doorstop", "The Tank-ette", "The Solid State", "The Compact King", "The Puck"],
+    "MICRO": ["The Precision Instrument", "The Micro-Sliver", "The Toothpick", "The Minimalist", "The Nano-Tool", "The Subtle Flex", "The Stealth Operative", "The Pocket Rocket", "The Fine Print", "The Atom"],
+    "AVERAGE": ["The Reliable Source", "The Daily Driver", "The Mid-Range Master", "The Civic", "Standard Issue", "The General Public", "The Median", "The Baseline", "The Balanced Build", "The Regular"],
+    "HIGH_TORTA": ["The Torta-Proof Tank", "The Ejection Seat", "The Sonic Boom", "The Unstoppable Force", "The Mach-10 Specimen", "The G-Force Gladiator", "The Iron Rod", "The Kinetic Battery", "The Crash Test Dummy", "The Impact Driver"],
+    "LOW_TORTA": ["The Glass Cannon", "Handle With Care", "The Fragile Ego", "The Porcelain Tool", "The Gentle Breeze", "The Butterfly Wing", "The Bubble Wrap Required", "The Delicate Arch", "The Static Charge", "The Paperweight"],
+    "PHI_CLOSE": ["The Silver Medalist", "The Near-Perfect Specimen", "The Almost-Architect", "The Apprentice Phi", "The High Achiever", "The Merit Scholar", "The Honor Roll", "The Polished Pillar", "The Refined Tool", "The Aesthetic Contender"],
+    "WILD_CARD": ["The Wildcard", "The Outlier", "The Mathematical Anomaly", "The Statistical Error", "The Ghost in the Machine", "The Variable", "The Mutation", "The Rare Drop", "The Exotic Loot", "The Unknown Variable"]
+};
+
+window.onload = function() {
+    document.querySelectorAll('select').forEach(sel => {
+        for (let u in units) {
+            let opt = document.createElement('option');
+            opt.value = units[u]; opt.innerText = u;
+            if(u === "iPhone 7s") opt.selected = true;
+            sel.appendChild(opt);
+        }
+    });
+};
+
+function erf(x) { 
+    let t = 1 / (1 + 0.5 * Math.abs(x));
+    let ans = 1 - t * Math.exp(-x*x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? ans : -ans;
+}
+
+function getLaymanTorta(g) {
+    if (g < 1.5) return "Stable for a light stroll.";
+    if (g < 3.5) return "Roller-coaster rated.";
+    if (g < 6.5) return "Fighter jet capacity.";
+    if (g < 15) return "Ejection Seat velocity.";
+    return "Interstellar grade durability.";
+}
+
+function getSpecimenTitle(s) {
+    let cat = "AVERAGE";
+    if (s.accuracy > 96) cat = "PERFECT_PHI";
+    else if (s.accuracy > 90) cat = "PHI_CLOSE";
+    else if (s.sL > 16.5 && s.sW > 4.2) cat = "GOLIATH";
+    else if (s.sL > 16.5 && s.sW < 3.5) cat = "LONG_THIN";
+    else if (s.sL < 11.5 && s.sW > 4.2) cat = "SHORT_THICK";
+    else if (s.sL < 11 && s.sW < 3.2) cat = "MICRO";
+    else if (s.gForce > 8) cat = "HIGH_TORTA";
+    else if (s.gForce < 1.8) cat = "LOW_TORTA";
+    
+    // Deterministic selection based on length
+    let idx = Math.floor((s.sL * 10) % 10);
+    return titleLibrary[cat][idx] || titleLibrary["WILD_CARD"][idx];
+}
+
+function getStats() {
+    const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+    const getUnit = (id) => parseFloat(document.getElementById(id + 'Unit').value);
+    
+    const sL = getVal('sLengthVal') * getUnit('sL');
+    const sW = getVal('sWidthVal') * getUnit('sW');
+    const bL = getVal('bLengthVal') * getUnit('bL');
+    const bW = getVal('bWidthVal') * getUnit('bW');
+    
+    const vS = Math.PI * Math.pow(sW/2, 2) * sL;
+    const vB = 2 * ((4/3) * Math.PI * Math.pow(bW/2, 2) * (bL/2));
+    const ratio = vB > 0 ? vS / vB : 0;
+    const accuracy = Math.max(0, (1 - Math.abs(1.618 - ratio) / 1.618) * 100);
+    
+    const shaftArea = Math.PI * Math.pow(sW/2, 2);
+    const targetL = shaftArea > 0 ? (1.618 * vB) / shaftArea : 0;
+    const gForce = ( (sW / (sL || 1)) * (accuracy / 100) * 10 ).toFixed(2);
+
+    const pL = (0.5 * (1 + erf((sL - 13.12) / (1.66 * Math.sqrt(2))))) * 100;
+    const pW = (0.5 * (1 + erf((sW - 3.8) / (0.4 * Math.sqrt(2))))) * 100;
+
+    return { sL, sW, bL, bW, vS, vB, ratio, accuracy, targetL, gForce, pL, pW };
+}
+
+function generateSVG(s, deckId) {
+    const canvasH = 340;
+    const title = getSpecimenTitle(s);
+    const maxVal = Math.max(s.sL, s.targetL);
+    const scale = Math.min(180 / (maxVal || 1), 45 / (s.bW || 1));
+    const dSL = s.sL * scale, dSW = s.sW * scale, dBL = s.bL * scale, dBW = s.bW * scale, dTL = s.targetL * scale;
+    const color = deckId === 'bpVizDeck' ? 'white' : '#f39c12';
+    const baseY = canvasH - (dBL/2) - 40; 
+
+    document.getElementById(deckId).innerHTML = `
+        <svg width="250" height="340" viewBox="0 0 250 340">
+            <text x="125" y="30" text-anchor="middle" fill="${color}" font-family="monospace" font-weight="900" font-size="13">${title.toUpperCase()}</text>
+            <rect x="${125 - dSW/2}" y="${baseY - dTL}" width="${dSW}" height="${dTL}" fill="rgba(243, 156, 18, 0.1)" stroke="var(--gold)" stroke-width="1" stroke-dasharray="2,2" />
+            <text x="${125 + dSW/2 + 5}" y="${baseY - dTL + 5}" fill="var(--gold)" font-family="monospace" font-size="8">PHI_TARGET</text>
+            <rect x="${125 - dSW/2}" y="${baseY - dSL}" width="${dSW}" height="${dSL}" fill="none" stroke="${color}" stroke-width="2" />
+            <ellipse cx="${125 - dBW/2}" cy="${baseY}" rx="${dBW/2}" ry="${dBL/2}" fill="none" stroke="#58a6ff" stroke-width="1.5" />
+            <ellipse cx="${125 + dBW/2}" cy="${baseY}" rx="${dBW/2}" ry="${dBL/2}" fill="none" stroke="#58a6ff" stroke-width="1.5" />
+            <text x="125" y="325" text-anchor="middle" fill="#3fb950" font-family="monospace" font-size="9" font-weight="bold">TORTA TOLERANCE: ${s.gForce}G</text>
+        </svg>`;
+}
+
+function calculate() {
+    const s = getStats();
+    generateSVG(s, 'drawing-deck');
+    document.getElementById('radar-box').innerHTML = `PHI_ACC: ${s.accuracy.toFixed(1)}%<br>L_RANK: ${s.pL.toFixed(0)}%<br>W_RANK: ${s.pW.toFixed(0)}%`;
+    document.getElementById('telemetry').innerHTML = `<span style="color:var(--gold)">RATIO: ${s.ratio.toFixed(3)}</span><br>VOL_T: ${(s.vS + s.vB).toFixed(1)}cm³<br>STR: ${s.gForce}G`;
+}
+
+function showBlueprint() {
+    const s = getStats();
+    calculate();
+    document.getElementById('blueprint').style.display = 'block';
+    generateSVG(s, 'bpVizDeck');
+    document.getElementById('bpContent').innerHTML = `
+        <div class="bp-card">
+            <strong>GEOMETRIC ACCURACY:</strong>
+            <div class="stat-label"><span>Ratio: ${s.ratio.toFixed(3)}</span><span>Phi: 1.618</span></div>
+            <div class="stat-bar"><div class="stat-fill" style="width:${s.accuracy}%; background:var(--gold)"></div></div>
+        </div>
+        <div class="bp-card">
+            <strong style="color:var(--green)">TORTA WITHSTAND RATING:</strong>
+            <div>Structural Load: ${s.gForce} G-Force</div>
+            <span class="layman-desc">LAYMAN: ${getLaymanTorta(s.gForce)}</span>
+        </div>
+    `;
+    document.getElementById('radarContent').innerHTML = `
+        <strong>GLOBAL PERCENTILES:</strong>
+        <div class="stat-label"><span>Length Rank</span><span>${s.pL.toFixed(1)}%</span></div>
+        <div class="stat-bar"><div class="stat-fill" style="width:${s.pL}%"></div></div>
+        <div class="stat-label"><span>Width Rank</span><span>${s.pW.toFixed(1)}%</span></div>
+        <div class="stat-bar"><div class="stat-fill" style="width:${s.pW}% ; background:var(--blue)"></div></div>
+    `;
+}
+</script>
+</body>
+</html>
